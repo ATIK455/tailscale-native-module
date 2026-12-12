@@ -18,15 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Module Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          check-latest: true
 
       - name: Resolve Upstream Tailscale Tag
         id: resolve-tag
@@ -53,6 +47,13 @@ jobs:
           TAG="${{ steps.resolve-tag.outputs.TAG }}"
           echo "Cloning official Tailscale ($TAG)..."
           git clone --depth 1 --branch "$TAG" https://github.com/tailscale/tailscale.git ts_src
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: ts_src/go.mod
+          check-latest: true
+          cache-dependency-path: ts_src/go.sum
 
       - name: Apply Native Android TUN Patch
         run: |
@@ -141,7 +142,7 @@ jobs:
           git push origin main || echo "Push failed or already up to date"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.resolve-tag.outputs.TAG }}
           name: Tailscale Native ${{ steps.resolve-tag.outputs.TAG }}

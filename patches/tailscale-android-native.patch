@@ -1,5 +1,5 @@
 diff --git a/cmd/tailscale/cli/cli_test.go b/cmd/tailscale/cli/cli_test.go
-index 6ad7e08..00a128a 100644
+index 3a0dd6d..d271ac8 100644
 --- a/cmd/tailscale/cli/cli_test.go
 +++ b/cmd/tailscale/cli/cli_test.go
 @@ -146,7 +146,7 @@ func TestCutWord(t *testing.T) {
@@ -152,10 +152,10 @@ index e2c3ae5..2425c87 100644
  	pfx := netip.MustParsePrefix
  	tests := []struct {
 diff --git a/cmd/tailscale/cli/up.go b/cmd/tailscale/cli/up.go
-index 0b0d93d..d4c4add 100644
+index 9efd0e4..d4b76de 100644
 --- a/cmd/tailscale/cli/up.go
 +++ b/cmd/tailscale/cli/up.go
-@@ -124,7 +124,7 @@ func newUpFlagSet(goos string, upArgs *upArgsT, cmd string) *flag.FlagSet {
+@@ -125,7 +125,7 @@ func newUpFlagSet(goos string, upArgs *upArgsT, cmd string) *flag.FlagSet {
  		upf.StringVar(&upArgs.opUser, "operator", "", "Unix username to allow to operate on tailscaled without sudo")
  	}
  	switch goos {
@@ -164,7 +164,7 @@ index 0b0d93d..d4c4add 100644
  		upf.BoolVar(&upArgs.snat, "snat-subnet-routes", true, "source NAT traffic to local routes advertised with --advertise-routes")
  		upf.BoolVar(&upArgs.statefulFiltering, "stateful-filtering", false, "apply stateful filtering to forwarded packets (subnet routers, exit nodes, and so on)")
  		upf.StringVar(&upArgs.netfilterMode, "netfilter-mode", defaultNetfilterMode(), "netfilter mode (one of on, nodivert, off)")
-@@ -363,7 +363,7 @@ func prefsFromUpArgs(upArgs upArgsT, warnf logger.Logf, st *ipnstate.Status, goo
+@@ -365,7 +365,7 @@ func prefsFromUpArgs(upArgs upArgsT, warnf logger.Logf, st *ipnstate.Status, goo
  	prefs.AppConnector.Advertise = upArgs.advertiseConnector
  	prefs.PostureChecking = upArgs.postureChecking
  
@@ -173,7 +173,7 @@ index 0b0d93d..d4c4add 100644
  		prefs.NoSNAT = !upArgs.snat
  		// We want to make sure user is aware setting --snat-subnet-routes=false with --advertise-exit-node would break exitnode,
  		// but we won't prevent them from doing it since there are current dependencies on that combination. (as of 2026-03-25)
-@@ -371,7 +371,7 @@ func prefsFromUpArgs(upArgs upArgsT, warnf logger.Logf, st *ipnstate.Status, goo
+@@ -373,7 +373,7 @@ func prefsFromUpArgs(upArgs upArgsT, warnf logger.Logf, st *ipnstate.Status, goo
  			warnf("--snat-subnet-routes=false is set with --advertise-exit-node; internet traffic through this exit node may not work as expected")
  		}
  	}
@@ -182,7 +182,7 @@ index 0b0d93d..d4c4add 100644
  		// Backfills for NoStatefulFiltering occur when loading a profile; just set it explicitly here.
  		prefs.NoStatefulFiltering.Set(!upArgs.statefulFiltering)
  		v, warning, err := netfilterModeFromFlag(upArgs.netfilterMode)
-@@ -1126,9 +1126,9 @@ func applyImplicitPrefs(prefs, oldPrefs *ipn.Prefs, env upCheckEnv) {
+@@ -1167,9 +1167,9 @@ func applyImplicitPrefs(prefs, oldPrefs *ipn.Prefs, env upCheckEnv) {
  func flagAppliesToOS(flag, goos string) bool {
  	switch flag {
  	case "netfilter-mode", "stateful-filtering":
@@ -195,10 +195,10 @@ index 0b0d93d..d4c4add 100644
  		return goos == "windows"
  	}
 diff --git a/cmd/tailscaled/tailscaled.go b/cmd/tailscaled/tailscaled.go
-index 1b0ee60..11ddfd7 100644
+index 2df7ed8..0b158ad 100644
 --- a/cmd/tailscaled/tailscaled.go
 +++ b/cmd/tailscaled/tailscaled.go
-@@ -913,11 +913,11 @@ func tryEngine(logf logger.Logf, sys *tsd.System, name string) (onlyNetstack boo
+@@ -914,11 +914,11 @@ func tryEngine(logf logger.Logf, sys *tsd.System, name string) (onlyNetstack boo
  			return false, err
  		}
  
@@ -214,7 +214,7 @@ index 1b0ee60..11ddfd7 100644
  			netmon.SetTailscaleInterfaceProps(devName, 0)
  		}
 diff --git a/envknob/envknob.go b/envknob/envknob.go
-index b0e35f5..a473884 100644
+index 53c72fc..5c290cd 100644
 --- a/envknob/envknob.go
 +++ b/envknob/envknob.go
 @@ -634,6 +634,8 @@ func getPlatformEnvFiles() []string {
@@ -253,7 +253,7 @@ index b772db0..2d4d49a 100644
  // Package ssh registers the Tailscale SSH feature, including host key
  // management and the SSH server.
 diff --git a/feature/taildrop/fileops_fs.go b/feature/taildrop/fileops_fs.go
-index 3ddf95d..070d12c 100644
+index b17d360..7db55cd 100644
 --- a/feature/taildrop/fileops_fs.go
 +++ b/feature/taildrop/fileops_fs.go
 @@ -1,6 +1,5 @@
@@ -503,10 +503,10 @@ index d48ec1f..916a8f0 100644
  	}
  	if selfUID := os.Getuid(); selfUID != 0 && uid == strconv.Itoa(selfUID) {
 diff --git a/ipn/ipnlocal/local.go b/ipn/ipnlocal/local.go
-index de392a3..8ea0d83 100644
+index 2f6e1cd..ea9fa31 100644
 --- a/ipn/ipnlocal/local.go
 +++ b/ipn/ipnlocal/local.go
-@@ -6267,16 +6267,15 @@ func shouldUseOneCGNATRoute(logf logger.Logf, mon *netmon.Monitor, controlKnobs
+@@ -6613,16 +6613,15 @@ func shouldUseOneCGNATRoute(logf logger.Logf, mon *netmon.Monitor, controlKnobs
  		return true
  	}
  
@@ -530,10 +530,10 @@ index de392a3..8ea0d83 100644
  		if err != nil {
  			logf("shouldUseOneCGNATRoute: Could not determine if any interfaces use CGNAT: %v", err)
 diff --git a/ipn/ipnlocal/local_test.go b/ipn/ipnlocal/local_test.go
-index 48608b3..dfab955 100644
+index 4b41780..1b4e714 100644
 --- a/ipn/ipnlocal/local_test.go
 +++ b/ipn/ipnlocal/local_test.go
-@@ -9596,7 +9596,7 @@ func TestShouldUseOneCGNATRoute(t *testing.T) {
+@@ -10823,7 +10823,7 @@ func TestShouldUseOneCGNATRoute(t *testing.T) {
  				makeInterface(26, "tun0", "100.95.71.186/32"),
  			},
  			tsName: "tun0",
@@ -556,10 +556,10 @@ index 9c69cda..f97d931 100644
  
  import (
 diff --git a/ipn/ipnserver/actor.go b/ipn/ipnserver/actor.go
-index 985a6ef..d424e66 100644
+index 0b12e50..9222eca 100644
 --- a/ipn/ipnserver/actor.go
 +++ b/ipn/ipnserver/actor.go
-@@ -111,7 +111,7 @@ func (a *actor) IsLocalSystem() bool {
+@@ -109,7 +109,7 @@ func (a *actor) IsLocalSystem() bool {
  
  // IsLocalAdmin implements [ipnauth.Actor].
  func (a *actor) IsLocalAdmin(operatorUID string) bool {
@@ -568,7 +568,7 @@ index 985a6ef..d424e66 100644
  }
  
  // UserID implements [ipnauth.Actor].
-@@ -145,7 +145,7 @@ func (a *actor) Username() (string, error) {
+@@ -143,7 +143,7 @@ func (a *actor) Username() (string, error) {
  		}
  		defer tok.Close()
  		return tok.Username()
@@ -577,7 +577,7 @@ index 985a6ef..d424e66 100644
  		creds := a.ci.Creds()
  		if creds == nil {
  			return "", errors.New("peer credentials not implemented on this OS")
-@@ -237,7 +237,7 @@ func connIsLocalAdmin(logf logger.Logf, ci *ipnauth.ConnIdentity, operatorUID st
+@@ -235,7 +235,7 @@ func connIsLocalAdmin(logf logger.Logf, ci *ipnauth.ConnIdentity, operatorUID st
  		// This is a standalone tailscaled setup, use the same logic as on
  		// Linux.
  		fallthrough
@@ -587,7 +587,7 @@ index 985a6ef..d424e66 100644
  			// Everybody is an admin if support for unix socket identities
  			// is omitted for the build.
 diff --git a/ipn/localapi/cert.go b/ipn/localapi/cert.go
-index 132f7bd..fdd9fac 100644
+index a2d7d7b..2814920 100644
 --- a/ipn/localapi/cert.go
 +++ b/ipn/localapi/cert.go
 @@ -1,7 +1,7 @@
@@ -613,17 +613,17 @@ index 0d16de8..c008f7e 100644
  package localapi
  
 diff --git a/ipn/localapi/localapi_test.go b/ipn/localapi/localapi_test.go
-index a042671..b4f914c 100644
+index 53d7e48..26f0f94 100644
 --- a/ipn/localapi/localapi_test.go
 +++ b/ipn/localapi/localapi_test.go
-@@ -602,7 +602,7 @@ func TestShouldDenyServeConfigForGOOSAndUserContext(t *testing.T) {
+@@ -603,7 +603,7 @@ func TestShouldDenyServeConfigForGOOSAndUserContext(t *testing.T) {
  	}
  
  	for _, tt := range tests {
 -		for _, goos := range []string{"linux", "windows", "darwin", "illumos", "solaris"} {
 +		for _, goos := range []string{"linux", "android", "windows", "darwin", "illumos", "solaris"} {
  			t.Run(goos+"-"+tt.name, func(t *testing.T) {
- 				err := authorizeServeConfigForGOOSAndUserContext(goos, tt.configIn, tt.h)
+ 				err := authorizeServeConfigForGOOSAndUserContext(goos, false, tt.configIn, tt.h)
  				gotErr := err != nil
 diff --git a/ipn/localapi/pprof.go b/ipn/localapi/pprof.go
 index fabdb18..510dc8e 100644
@@ -639,25 +639,25 @@ index fabdb18..510dc8e 100644
  // We don't include it on mobile where we're more memory constrained and
  // there's no CLI to get at the results anyway.
 diff --git a/ipn/localapi/serve.go b/ipn/localapi/serve.go
-index 5b5c9e9..eb78169 100644
+index af386e5..8355e2a 100644
 --- a/ipn/localapi/serve.go
 +++ b/ipn/localapi/serve.go
-@@ -79,7 +79,7 @@ func (h *Handler) serveServeConfig(w http.ResponseWriter, r *http.Request) {
- 
- func authorizeServeConfigForGOOSAndUserContext(goos string, configIn *ipn.ServeConfig, h *Handler) error {
+@@ -91,7 +91,7 @@ func (h *Handler) serveServeConfig(w http.ResponseWriter, r *http.Request) {
+ // so that tests can cover every combination.
+ func authorizeServeConfigForGOOSAndUserContext(goos string, sandboxedMacOS bool, configIn *ipn.ServeConfig, h *Handler) error {
  	switch goos {
 -	case "windows", "linux", "darwin", "illumos", "solaris":
 +	case "windows", "linux", "android", "darwin", "illumos", "solaris":
  	default:
  		return nil
  	}
-@@ -99,7 +99,7 @@ func authorizeServeConfigForGOOSAndUserContext(goos string, configIn *ipn.ServeC
+@@ -115,7 +115,7 @@ func authorizeServeConfigForGOOSAndUserContext(goos string, sandboxedMacOS bool,
  	switch goos {
  	case "windows":
  		return errors.New("must be a Windows local admin to serve a path or Unix socket")
 -	case "linux", "darwin", "illumos", "solaris":
 +	case "linux", "android", "darwin", "illumos", "solaris":
- 		return errors.New("must be root, or be an operator and able to run 'sudo tailscale' to serve a path or Unix socket")
+ 		return errors.New("must be root to serve a path or Unix socket")
  	default:
  		// We filter goos at the start of the func, this default case
 diff --git a/net/batching/conn_linux.go b/net/batching/conn_linux.go
@@ -1092,10 +1092,10 @@ index 05ed98a..cc2b0d4 100644
  	// Make the socket in a temp dir rather than the cwd
  	// so that the test can be run from a mounted filesystem (#2367).
 diff --git a/safesocket/safesocket.go b/safesocket/safesocket.go
-index b7ca22c..cedb390 100644
+index fadedeb..d266243 100644
 --- a/safesocket/safesocket.go
 +++ b/safesocket/safesocket.go
-@@ -154,7 +154,7 @@ func PlatformUsesPeerCreds() bool {
+@@ -186,7 +186,7 @@ func PlatformUsesPeerCreds() bool {
  // runtime.GOOS value instead of using the current one.
  func GOOSUsesPeerCreds(goos string) bool {
  	switch goos {
@@ -1140,7 +1140,7 @@ index 3a1d897..2af5e21 100644
  		if hookLocalUsernames != nil {
  			names, err := hookLocalUsernames()
 diff --git a/ssh/tailssh/connmonitor.go b/ssh/tailssh/connmonitor.go
-index 43b280b..56c7cc4 100644
+index a850c7d..94317b4 100644
 --- a/ssh/tailssh/connmonitor.go
 +++ b/ssh/tailssh/connmonitor.go
 @@ -1,7 +1,7 @@
@@ -1153,7 +1153,7 @@ index 43b280b..56c7cc4 100644
  package tailssh
  
 diff --git a/ssh/tailssh/fwdchild.go b/ssh/tailssh/fwdchild.go
-index 3eda5c3..47f6c6e 100644
+index a2100fe..09e81f2 100644
 --- a/ssh/tailssh/fwdchild.go
 +++ b/ssh/tailssh/fwdchild.go
 @@ -1,7 +1,7 @@
@@ -1192,7 +1192,7 @@ index c22d3a2..1236ba5 100644
  package tailssh
  
 diff --git a/ssh/tailssh/incubator.go b/ssh/tailssh/incubator.go
-index 41b1a39..a6a6a45 100644
+index 7f57271..91c4f1a 100644
 --- a/ssh/tailssh/incubator.go
 +++ b/ssh/tailssh/incubator.go
 @@ -7,7 +7,7 @@
@@ -1231,7 +1231,7 @@ index f57f933..ab52d71 100644
  package tailssh
  
 diff --git a/ssh/tailssh/monitor.go b/ssh/tailssh/monitor.go
-index db5f13c..0517dfc 100644
+index a158caa..961bb4b 100644
 --- a/ssh/tailssh/monitor.go
 +++ b/ssh/tailssh/monitor.go
 @@ -1,7 +1,7 @@
@@ -1244,7 +1244,7 @@ index db5f13c..0517dfc 100644
  // The per-connection privileged ssh-monitor process. tailscaled spawns
  // it, as "tailscaled be-child ssh-monitor", once a connection is
 diff --git a/ssh/tailssh/monitor_client.go b/ssh/tailssh/monitor_client.go
-index 55de1b9..2cba478 100644
+index af4e773..af57d80 100644
 --- a/ssh/tailssh/monitor_client.go
 +++ b/ssh/tailssh/monitor_client.go
 @@ -1,7 +1,7 @@
@@ -1257,7 +1257,7 @@ index 55de1b9..2cba478 100644
  // monitorClient is tailscaled's side of the ssh-monitor RPC channel.
  // It spawns the per-connection monitor process, re-exec'ing the
 diff --git a/ssh/tailssh/monitor_linux.go b/ssh/tailssh/monitor_linux.go
-index 5d972f0..32ffbea 100644
+index 73eb990..9abbf5c 100644
 --- a/ssh/tailssh/monitor_linux.go
 +++ b/ssh/tailssh/monitor_linux.go
 @@ -1,7 +1,7 @@
@@ -1270,7 +1270,7 @@ index 5d972f0..32ffbea 100644
  package tailssh
  
 diff --git a/ssh/tailssh/monitor_rpc.go b/ssh/tailssh/monitor_rpc.go
-index ca11740..c9b230c 100644
+index 84d8b39..5e0b622 100644
 --- a/ssh/tailssh/monitor_rpc.go
 +++ b/ssh/tailssh/monitor_rpc.go
 @@ -1,7 +1,7 @@
@@ -1283,7 +1283,7 @@ index ca11740..c9b230c 100644
  // Monitor RPC wire codec.
  //
 diff --git a/ssh/tailssh/process_unix.go b/ssh/tailssh/process_unix.go
-index 1c05041..72fb624 100644
+index 70df04b..0d83ebb 100644
 --- a/ssh/tailssh/process_unix.go
 +++ b/ssh/tailssh/process_unix.go
 @@ -1,7 +1,7 @@
@@ -1309,7 +1309,7 @@ index 5648a73..bf32c22 100644
  package tailssh
  
 diff --git a/ssh/tailssh/sessmonitor.go b/ssh/tailssh/sessmonitor.go
-index 5caee0e..1f61fbe 100644
+index 98520d9..e1217bc 100644
 --- a/ssh/tailssh/sessmonitor.go
 +++ b/ssh/tailssh/sessmonitor.go
 @@ -1,7 +1,7 @@
@@ -1335,7 +1335,7 @@ index d872aed..b05e8c1 100644
  package tailssh
  
 diff --git a/ssh/tailssh/tailssh.go b/ssh/tailssh/tailssh.go
-index 7ae12a5..c48ed5f 100644
+index a893a66..44ea90e 100644
 --- a/ssh/tailssh/tailssh.go
 +++ b/ssh/tailssh/tailssh.go
 @@ -1,7 +1,7 @@
@@ -1440,10 +1440,10 @@ index 3a7a4cf..8201d93 100644
 +	LinuxBypassMarkNum = 0x10020000
  )
 diff --git a/util/linuxfw/iptables.go b/util/linuxfw/iptables.go
-index 3bd2c28..690ebf4 100644
+index dcb0ee8..26c8dd7 100644
 --- a/util/linuxfw/iptables.go
 +++ b/util/linuxfw/iptables.go
-@@ -214,6 +214,9 @@ func clearRules(proto iptables.Protocol, logf logger.Logf) error {
+@@ -218,6 +218,9 @@ func clearRules(proto iptables.Protocol, logf logger.Logf) error {
  	if err := delTSHook(ipt, "filter", "FORWARD", logf); err != nil {
  		errs = append(errs, err)
  	}
@@ -1453,7 +1453,7 @@ index 3bd2c28..690ebf4 100644
  	if err := delTSHook(ipt, "nat", "POSTROUTING", logf); err != nil {
  		errs = append(errs, err)
  	}
-@@ -225,6 +228,10 @@ func clearRules(proto iptables.Protocol, logf logger.Logf) error {
+@@ -229,6 +232,10 @@ func clearRules(proto iptables.Protocol, logf logger.Logf) error {
  		errs = append(errs, err)
  	}
  
@@ -1638,10 +1638,10 @@ index 8f1e981..e67f277 100644
  // While the linker's deadcode mostly handles this today, this keeps us
  // honest for the future.
 diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
-index 71fa113..e4f1348 100644
+index edda0be..db37922 100644
 --- a/wgengine/magicsock/magicsock.go
 +++ b/wgengine/magicsock/magicsock.go
-@@ -396,7 +396,7 @@ type Conn struct {
+@@ -406,7 +406,7 @@ type Conn struct {
  	// knob values during netmap updates so we can detect a control-plane
  	// transition and trigger a [Conn.Rebind] to re-evaluate the
  	// UDP_GRO/UDP_SEGMENT socket options. Guarded by c.mu. Only consulted on
@@ -1650,9 +1650,9 @@ index 71fa113..e4f1348 100644
  	// transition is meaningless and no rebind is fired.
  	appliedDisableUDPGRO bool
  	appliedDisableUDPGSO bool
-@@ -644,12 +644,12 @@ func NewConn(opts Options) (*Conn, error) {
- 	c.eventBus = opts.EventBus
- 	c.port.Store(uint32(opts.Port))
+@@ -665,12 +665,12 @@ func NewConn(opts Options) (*Conn, error) {
+ 		c.udpSockets = max(opts.UDPSockets, 1)
+ 	}
  	c.controlKnobs = opts.ControlKnobs
 -	if runtime.GOOS == "linux" && c.controlKnobs != nil {
 +	if (runtime.GOOS == "linux" || runtime.GOOS == "android") && c.controlKnobs != nil {
@@ -1665,7 +1665,7 @@ index 71fa113..e4f1348 100644
  		c.appliedDisableUDPGRO = c.controlKnobs.DisableUDPGRO.Load()
  		c.appliedDisableUDPGSO = c.controlKnobs.DisableUDPGSO.Load()
  	}
-@@ -3072,7 +3072,7 @@ func (c *Conn) setNetworkMapInternal(self tailcfg.NodeView, peers []tailcfg.Node
+@@ -3179,7 +3179,7 @@ func (c *Conn) setNetworkMapInternal(self tailcfg.NodeView, peers []tailcfg.Node
  		c.initializedAt = mono.Now() // the netmap is being reset
  	}
  	initializedAt := c.initializedAt
@@ -1674,7 +1674,7 @@ index 71fa113..e4f1348 100644
  		curGRO = c.controlKnobs.DisableUDPGRO.Load()
  		curGSO = c.controlKnobs.DisableUDPGSO.Load()
  		if curGRO != c.appliedDisableUDPGRO || curGSO != c.appliedDisableUDPGSO {
-@@ -3507,7 +3507,7 @@ type connBind struct {
+@@ -3618,7 +3618,7 @@ type connBind struct {
  func (c *connBind) BatchSize() int {
  	// TODO(raggi): determine by properties rather than hardcoding platform behavior
  	switch runtime.GOOS {
@@ -1684,7 +1684,7 @@ index 71fa113..e4f1348 100644
  	default:
  		return 1
 diff --git a/wgengine/router/osrouter/router_linux.go b/wgengine/router/osrouter/router_linux.go
-index c8b31d0..bce066c 100644
+index 1e8bfa7..db49d94 100644
 --- a/wgengine/router/osrouter/router_linux.go
 +++ b/wgengine/router/osrouter/router_linux.go
 @@ -1,8 +1,6 @@
@@ -1704,7 +1704,7 @@ index c8b31d0..bce066c 100644
  	"slices"
  	"strconv"
  	"strings"
-@@ -1591,6 +1590,28 @@ func mustRouteTable(num int) RouteTable {
+@@ -1614,6 +1613,28 @@ func mustRouteTable(num int) RouteTable {
  // and 'ip rule' implementations (including busybox), don't support
  // checking for the lack of a fwmark, only the presence. The technique
  // below works even on very old kernels.
@@ -1733,7 +1733,7 @@ index c8b31d0..bce066c 100644
  var baseIPRules = []netlink.Rule{
  	// Packets from us, tagged with our fwmark, first try the kernel's
  	// main routing table.
-@@ -1627,6 +1648,16 @@ func mustRouteTable(num int) RouteTable {
+@@ -1650,6 +1671,16 @@ func mustRouteTable(num int) RouteTable {
  	// usual rules (pref 32766 and 32767, ie. main and default).
  }
  
@@ -1750,7 +1750,7 @@ index c8b31d0..bce066c 100644
  // ubntIPRules are the policy routing rules that Tailscale uses, when running
  // on a UBNT device.
  //
-@@ -1651,6 +1682,8 @@ func mustRouteTable(num int) RouteTable {
+@@ -1674,6 +1705,8 @@ func mustRouteTable(num int) RouteTable {
  func ipRules() []netlink.Rule {
  	if getDistroFunc() == distro.UBNT {
  		return ubntIPRules
@@ -1760,10 +1760,10 @@ index c8b31d0..bce066c 100644
  	return baseIPRules
  }
 diff --git a/wgengine/userspace.go b/wgengine/userspace.go
-index cc45fd4..5125a59 100644
+index 107f4c8..925e0bf 100644
 --- a/wgengine/userspace.go
 +++ b/wgengine/userspace.go
-@@ -351,7 +351,8 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error)
+@@ -352,7 +352,8 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error)
  	closePool.add(tsTUNDev)
  
  	rtr := conf.Router
@@ -1773,7 +1773,7 @@ index cc45fd4..5125a59 100644
  		// Android and iOS don't handle large numbers of routes well, so we
  		// wrap the Router with one that consolidates routes down to the
  		// smallest number possible.
-@@ -564,11 +565,11 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error)
+@@ -566,11 +567,11 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error)
  		return nil, fmt.Errorf("router.Up: %w", err)
  	}
  	tsTUNDev.SetLinkFeaturesPostUp(e.controlKnobs)
@@ -1787,7 +1787,7 @@ index cc45fd4..5125a59 100644
  		e.lastAppliedDisableTUNUDPGRO = e.controlKnobs.DisableTUNUDPGRO.Load()
  		e.lastAppliedDisableTUNTCPGRO = e.controlKnobs.DisableTUNTCPGRO.Load()
  	}
-@@ -1229,7 +1230,7 @@ func (e *userspaceEngine) SetSelfNode(self tailcfg.NodeView) {
+@@ -1224,7 +1225,7 @@ func (e *userspaceEngine) SetSelfNode(self tailcfg.NodeView) {
  	e.selfNode = self
  	tunGROKnobsChanged := false
  	var curUDP, curTCP bool
